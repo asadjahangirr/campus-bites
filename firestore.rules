@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/cafes/{cafeId} {
+      function ownsCatalog() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function validCafe() {
+        let fields = ['name', 'location', 'open', 'minutes', 'favorite', 'createdAt'];
+        let cafe = request.resource.data;
+        return cafe.keys().hasAll(fields)
+          && cafe.keys().hasOnly(fields)
+          && cafe.name is string && cafe.name.size() > 0 && cafe.name.size() <= 48
+          && cafe.location is string && cafe.location.size() > 0 && cafe.location.size() <= 100
+          && cafe.open is bool
+          && cafe.minutes is int && cafe.minutes >= 0 && cafe.minutes <= 240
+          && cafe.favorite is bool
+          && cafe.createdAt is timestamp;
+      }
+
+      allow read, delete: if ownsCatalog();
+      allow create, update: if ownsCatalog() && validCafe();
+    }
+  }
+}

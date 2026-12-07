@@ -1,39 +1,8 @@
+import 'cafe.dart';
+
+export 'cafe.dart';
+
 //collaboration with Asad
-class Cafe {
-  const Cafe(
-    this.id,
-    this.name,
-    this.location,
-    this.open,
-    this.minutes, {
-    this.favorite = false,
-  });
-
-  final String id;
-  final String name;
-  final String location;
-  final bool open;
-  final int minutes;
-  final bool favorite;
-
-  String get initials => id.length <= 2
-      ? id
-      : name
-            .split(RegExp(r'\s+'))
-            .take(2)
-            .map((word) => String.fromCharCode(word.runes.first).toUpperCase())
-            .join();
-
-  Cafe copyWith({String? name, String? location, bool? favorite}) => Cafe(
-    id,
-    name ?? this.name,
-    location ?? this.location,
-    open,
-    minutes,
-    favorite: favorite ?? this.favorite,
-  );
-}
-
 class Food {
   const Food(
     this.name,

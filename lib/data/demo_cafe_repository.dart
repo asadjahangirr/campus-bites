@@ -1,0 +1,87 @@
+import 'dart:async';
+
+import 'cafe.dart';
+import 'cafe_repository.dart';
+import 'sample_data.dart' show sampleCafes;
+
+class DemoCafeRepository implements CafeRepository {
+  DemoCafeRepository({List<Cafe> seed = sampleCafes})
+    : _cafes = List.unmodifiable(seed),
+      _positions = {for (var i = 0; i < seed.length; i++) seed[i].id: i};
+
+  final _changes = StreamController<List<Cafe>>.broadcast();
+  final Map<String, int> _positions;
+  List<Cafe> _cafes;
+  int _nextId = 1;
+
+  @override
+  Stream<List<Cafe>> watchAll() => Stream.multi((listener) {
+    final updates = _changes.stream.listen(
+      listener.add,
+      onDone: listener.close,
+    );
+    listener.add(_cafes);
+    listener.onCancel = updates.cancel;
+  });
+
+  void _save(List<Cafe> cafes) {
+    _cafes = List.unmodifiable(cafes);
+    _changes.add(_cafes);
+  }
+
+  Future<void> dispose() => _changes.close();
+
+  @override
+  Future<CafeWrite> add({
+    required String name,
+    required String location,
+  }) async {
+    final id = 'cafe-${_nextId++}';
+    _positions[id] = 1 - _nextId;
+    _save([Cafe(id, name.trim(), location.trim(), false, 0), ..._cafes]);
+    return const CafeWrite.saved();
+  }
+
+  Future<CafeWrite> _update(String id, Cafe Function(Cafe) change) async {
+    if (!_cafes.any((cafe) => cafe.id == id)) {
+      throw const CafeDataException('This café no longer exists.');
+    }
+    _save([
+      for (final cafe in _cafes)
+        if (cafe.id == id) change(cafe) else cafe,
+    ]);
+    return const CafeWrite.saved();
+  }
+
+  @override
+  Future<CafeWrite> update(
+    String id, {
+    required String name,
+    required String location,
+  }) => _update(
+    id,
+    (cafe) => cafe.copyWith(name: name.trim(), location: location.trim()),
+  );
+
+  @override
+  Future<CafeWrite> setFavorite(String id, bool favorite) =>
+      _update(id, (cafe) => cafe.copyWith(favorite: favorite));
+
+  @override
+  Future<CafeWrite> remove(String id) async {
+    _save(_cafes.where((cafe) => cafe.id != id).toList());
+    return const CafeWrite.saved();
+  }
+
+  @override
+  Future<CafeWrite> restore(Cafe cafe) async {
+    if (!_cafes.any((item) => item.id == cafe.id)) {
+      final position = _positions.putIfAbsent(cafe.id, () => _positions.length);
+      final index = _cafes.indexWhere(
+        (item) => _positions[item.id]! > position,
+      );
+      _save([..._cafes]..insert(index < 0 ? _cafes.length : index, cafe));
+    }
+    return const CafeWrite.saved();
+  }
+}
