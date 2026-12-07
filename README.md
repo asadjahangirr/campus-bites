@@ -1,6 +1,6 @@
 # Campus Bites
 
-A Flutter prototype for ordering ahead from university cafés. Café discovery and ordering use in-memory demo data. See the [project guide](PROJECT_GUIDE.md) for setup, features, and the requirements covered.
+A Flutter prototype for ordering ahead from university cafés. Café discovery supports a Firestore catalog and an offline demo. Ordering uses sample data. See the [project guide](PROJECT_GUIDE.md) for setup, features, and the requirements covered.
 
 ## Run
 
@@ -9,7 +9,7 @@ flutter --no-version-check pub get
 flutter --no-version-check run
 ```
 
-On Windows, add `-d edge` to preview the app in a browser. Select **Get started**, then **Explore demo** on the login screen. Try Majeed Huts to place a sample order. On a café menu, use **Preview menu states** to switch between all four menu states.
+These commands run the offline demo. On Windows, add `-d edge` for a browser preview. See [Data](#data) for the connected mode. Select **Get started**, then **Explore demo** on the login screen. Try Majeed Huts to place a sample order. On a café menu, use **Preview menu states** to switch between all four menu states.
 
 ## Project structure
 
@@ -23,6 +23,8 @@ lib/
   data/
     sample_data.dart
     cafe_catalog.dart
+    cafe_repository.dart
+    firestore_cafe_repository.dart
     demo_session.dart
   presentation/
     screens/
@@ -167,7 +169,7 @@ Uses the error treatment from the menu states sketch.
 
 ## Events
 
-The campus café catalog is the lab’s editable list. Home, Search, and Café Menu read the same Riverpod state. Add, edit, favorite, delete, and undo update that state in memory. The **Done** column records implemented behavior. The regression tests exercise the café workflow, menu previews, search, ordering, and profile settings.
+The campus café catalog is the lab’s editable list. Home, Search, and Café Menu read the same Riverpod stream. Add, edit, favorite, delete, and undo write to Firestore in cloud mode and update in-memory data in the default demo. The **Done** column records implemented behavior. The regression tests exercise the café workflow, menu previews, search, ordering, and profile settings.
 
 | Screen | User action | Result | Done |
 | --- | --- | --- | --- |
@@ -290,6 +292,45 @@ Shared layout checks cover app bar styling, scrollable forms, 8/16/24 content sp
 | Login | 360 | <img src="docs/events-layout/before-login-360.png" alt="Before login at 360px" width="250"> | <img src="docs/events-layout/after-login-360.png" alt="After login at 360px" width="250"> |
 | Login | 600 | <img src="docs/events-layout/before-login-600.png" alt="Before login at 600px" width="250"> | <img src="docs/events-layout/after-login-600.png" alt="After login at 600px" width="250"> |
 | Login | 1000 | <img src="docs/events-layout/before-login-1000.png" alt="Before login at 1000px" width="250"> | <img src="docs/events-layout/after-login-1000.png" alt="After login at 1000px" width="250"> |
+
+
+## Data
+
+**Path B uses Cloud Firestore** for the café catalog. Home and Search listen to the same repository stream, and the café form, favorites, and delete/undo actions write to `users/{uid}/cafes/{cafeId}` in cloud mode. The default local demo uses the same repository contract with seeded data and needs no Firebase account.
+
+Run `flutterfire configure` to create `lib/firebase_options.dart` for your project. The [project guide](PROJECT_GUIDE.md#manual-firebase-setup-for-the-team) walks through Firebase setup, deployment of the café rules, running the connected app, and verifying persistence.
+
+| Screen | Data it shows or changes | Source in cloud mode | Actions |
+| --- | --- | --- | --- |
+| Welcome | Branding and navigation | None | Continue |
+| Login and Sign-up | Demo form values and a way into the catalog | Form state. Firebase creates or restores an anonymous session for data access. | Validate, continue |
+| Home | Cafés, favorite state, and sample active-order banner | Firestore cafés. Demo session for the order banner. | Read, favorite, delete, undo |
+| Add café | Name and campus location | Firestore | Add |
+| Edit café | Existing café name and location | Firestore | Read, update |
+| Search and filter | Café name, location, open status, favorites, and sample food matches | Firestore cafés. Bundled food data. | Read, search, filter, favorite |
+| Café Menu | Selected café, pickup availability, and food menu | Firestore café by ID. Bundled food data by café ID. | Read café and menu, edit, delete |
+| Item Details | Selected café and food, portion, notes, and quantity | Firestore café availability. Bundled food data and local form state. | Read, add to demo cart |
+| Cart | Cart entries, totals, and café availability | Demo session for the cart. Firestore for current café availability. | Read, update quantities, remove |
+| Checkout | Café availability, pickup selection, payment option, and totals | Firestore café availability. Demo session and local form state for the order. | Read, add demo order |
+| Order Confirmation | Confirmation and order summary | Demo session | Read |
+| Order Status | Demo timeline, notification preference, and scanner information | Demo session | Read, change notification preference |
+| My Orders | Active and past orders | Demo session | Read |
+| Profile | Name, email, and notification preference | Demo session | Read, toggle preference, leave current UI session |
+| Edit Profile | Name and email | Demo session | Read, update |
+| Unavailable page | Feedback for a missing café, item, order, or invalid link | Firestore café lookup, demo session, or routing | Return Home |
+
+### Data states
+
+Home shows a progress indicator while the repository connects, an empty message when there are no café records, and a readable error with Retry. A rejected save keeps the entered values on the form. An offline write awaiting the server is labeled **Waiting to sync with Firebase**.
+
+<img src="docs/data/home-firebase-error.png" alt="Campus Bites Home with the Firebase configuration error and a Retry button" width="300">
+
+The error capture was made with Firebase mode enabled before client configuration. The tests also exercise repository failures and retry without connecting to your project.
+
+### Team follow-up
+
+- Finish [Firebase setup and live verification](PROJECT_GUIDE.md#manual-firebase-setup-for-the-team) in your own project. Capture the cloud data and restart evidence for the lab.
+- Connect food menus, order history and status, and profile data in later labs. The current data path persists café records and favorites.
 
 ## Verify
 
