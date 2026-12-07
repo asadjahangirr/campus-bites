@@ -1,0 +1,142 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/router.dart';
+import '../../data/sample_data.dart';
+import '../../data/demo_session.dart';
+import '../../app/theme.dart';
+import '../widgets/common_widgets.dart';
+import '../widgets/primary_button.dart';
+import '../widgets/summary_line.dart';
+
+class CartScreen extends StatelessWidget {
+  const CartScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final demo = SessionScope.of(context);
+    final cafe = demo.cartCafe;
+    return Scaffold(
+      appBar: AppBar(title: const Text('My cart')),
+      body: cafe == null
+          ? EmptyMessage(
+              icon: Icons.shopping_bag_outlined,
+              title: 'Your cart is empty',
+              message: 'Browse campus cafés to add something to your cart.',
+              actions: [
+                FilledButton(
+                  onPressed: () => goToTab(context, 0),
+                  child: const Text('Browse cafés'),
+                ),
+              ],
+            )
+          : PageBody(
+              children: [
+                Text(
+                  'My cart',
+                  style: Theme.of(context).textTheme.headlineLarge,
+                ),
+                const SizedBox(height: 7),
+                Text('Pickup from ${cafe.name}'),
+                const SizedBox(height: 16),
+                for (final item in demo.cart) ...[
+                  Panel(
+                    padding: const EdgeInsets.all(11),
+                    child: Column(
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Flexible(
+                              flex: 2,
+                              child: FoodPlaceholder(foodId: item.food.id),
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              flex: 7,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item.food.name,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                  Text(item.size),
+                                  if (item.note.isNotEmpty) Text(item.note),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Remove ${item.food.name}',
+                              onPressed: () => demo.setQuantity(item, 0),
+                              icon: const Icon(Icons.close_rounded, size: 19),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              money(item.unitPrice * item.quantity),
+                              style: const TextStyle(
+                                color: rust,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            QuantityControl(
+                              quantity: item.quantity,
+                              onMinus: () =>
+                                  demo.setQuantity(item, item.quantity - 1),
+                              onPlus: () =>
+                                  demo.setQuantity(item, item.quantity + 1),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                ],
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => context.pushNamed(
+                      AppRoute.menu.name,
+                      pathParameters: {'cafeId': cafe.id},
+                    ),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Add more items'),
+                  ),
+                ),
+                Panel(
+                  child: Column(
+                    children: [
+                      SummaryLine('Subtotal', money(demo.subtotal)),
+                      const SizedBox(height: 7),
+                      SummaryLine('Service fee', money(DemoSession.serviceFee)),
+                      const Divider(height: 22),
+                      SummaryLine('Total', money(demo.total), strong: true),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (cafe != null)
+            BottomAction(
+              child: PrimaryButton(
+                onPressed: () => context.pushNamed(AppRoute.checkout.name),
+                label: 'Proceed to checkout',
+              ),
+            ),
+          const CampusNav(2),
+        ],
+      ),
+    );
+  }
+}

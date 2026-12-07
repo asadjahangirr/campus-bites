@@ -1,18 +1,20 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
-import 'demo.dart';
-import 'design.dart';
+import '../../app/router.dart';
+import '../../data/demo_session.dart';
+import 'common_widgets.dart';
+import 'primary_button.dart';
 
-class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, required this.onEnter, this.signUp = false});
-  final VoidCallback onEnter;
+class AuthForm extends StatefulWidget {
+  const AuthForm({super.key, this.signUp = false});
   final bool signUp;
 
   @override
-  State<AuthScreen> createState() => _AuthScreenState();
+  State<AuthForm> createState() => _AuthFormState();
 }
 
-class _AuthScreenState extends State<AuthScreen> {
+class _AuthFormState extends State<AuthForm> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -32,7 +34,7 @@ class _AuthScreenState extends State<AuthScreen> {
   void _enter() {
     if (!_form.currentState!.validate()) return;
     SessionScope.of(context).updateProfile(_name.text, _email.text);
-    widget.onEnter();
+    context.goNamed(AppRoute.home.name);
   }
 
   @override
@@ -40,7 +42,7 @@ class _AuthScreenState extends State<AuthScreen> {
     final signUp = widget.signUp;
     final theme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: signUp ? AppBar(title: const Text('Sign up')) : null,
+      appBar: AppBar(title: Text(signUp ? 'Sign up' : 'Log in')),
       body: SafeArea(
         bottom: false,
         child: Form(
@@ -48,54 +50,10 @@ class _AuthScreenState extends State<AuthScreen> {
           child: PageBody(
             padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
             children: [
-              if (!signUp)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(22),
-                  child: SizedBox(
-                    height: 168,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        const FoodPhoto('spread', height: 168, radius: 0),
-                        const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Color(0xEB282E23),
-                                Color(0x90282E23),
-                                Color(0x17282E23),
-                              ],
-                              stops: [0, .56, 1],
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(18),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const BrandMark(size: 51),
-                              const Spacer(),
-                              Text(
-                                'Campus\nBites',
-                                style: theme.headlineMedium?.copyWith(
-                                  color: cream,
-                                  fontSize: 30,
-                                  height: .98,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: BrandMark(size: 54),
-                ),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: BrandMark(size: 54),
+              ),
               const SizedBox(height: 22),
               Text(
                 signUp ? 'Create your account' : 'Welcome to Campus Bites',
@@ -203,9 +161,9 @@ class _AuthScreenState extends State<AuthScreen> {
                     child: const Text('Forgot password?'),
                   ),
                 ),
-              FilledButton(
+              PrimaryButton(
                 onPressed: _enter,
-                child: Text(signUp ? 'Create account' : 'Log in'),
+                label: signUp ? 'Create account' : 'Log in',
               ),
               Center(
                 child: Wrap(
@@ -218,11 +176,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     TextButton(
                       onPressed: signUp
-                          ? () => Navigator.pop(context)
-                          : () => openPage(
-                              context,
-                              AuthScreen(onEnter: widget.onEnter, signUp: true),
-                            ),
+                          ? () => context.pop()
+                          : () => context.pushNamed(AppRoute.signUp.name),
                       child: Text(signUp ? 'Log in' : 'Sign up'),
                     ),
                   ],
@@ -230,7 +185,7 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               if (!signUp)
                 OutlinedButton.icon(
-                  onPressed: widget.onEnter,
+                  onPressed: () => context.goNamed(AppRoute.home.name),
                   icon: const Icon(Icons.arrow_forward_rounded, size: 17),
                   label: const Text('Explore demo'),
                 ),

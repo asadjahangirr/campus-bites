@@ -12,6 +12,8 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(const CampusBitesApp());
+      await tester.tap(find.text('Get started'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Explore demo'));
       await tester.tap(find.text('Explore demo'));
       await tester.pumpAndSettle();
@@ -69,6 +71,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const CampusBitesApp());
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Sign up'));
     await tester.tap(find.text('Sign up'));
     await tester.pumpAndSettle();
@@ -101,5 +105,40 @@ void main() {
     await tester.pump(const Duration(milliseconds: 650));
     await tester.pumpAndSettle();
     expect(find.text('Chai'), findsOneWidget);
+  });
+
+  testWidgets('searches and returns from the café menu on a narrow phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const CampusBitesApp());
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Explore demo'),
+      140,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Explore demo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Search food or cafés'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Library Café'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'biryani');
+    await tester.pumpAndSettle();
+    expect(find.text('Bio Huts'), findsNothing);
+    await tester.tap(find.text('Majeed Huts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chicken Biryani'), findsOneWidget);
+    expect(find.text('Chai'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Search results'), findsOneWidget);
   });
 }
