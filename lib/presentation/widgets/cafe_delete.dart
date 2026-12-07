@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/cafe_catalog.dart';
-import '../../data/sample_data.dart';
+import '../../data/cafe.dart';
+import '../../data/cafe_repository.dart';
+import 'cafe_feedback.dart';
 
 Future<bool> confirmCafeDeletion(BuildContext context, Cafe cafe) async =>
     await showDialog<bool>(
@@ -23,21 +24,43 @@ Future<bool> confirmCafeDeletion(BuildContext context, Cafe cafe) async =>
     ) ??
     false;
 
-void deleteCafe(
+Future<void> deleteCafe(
   ScaffoldMessengerState messenger,
-  CafeCatalog catalog,
+  Future<CafeRepository> repository,
   Cafe cafe,
-) {
-  final deleted = catalog.remove(cafe.id);
-  if (deleted == null) return;
-  messenger.clearSnackBars();
-  messenger.showSnackBar(
-    SnackBar(
-      content: Text('${cafe.name} deleted'),
+) async {
+  try {
+    final repo = await repository;
+    final result = await repo.remove(cafe.id);
+    showCafeWriteResult(
+      messenger,
+      result,
+      saved: '${cafe.name} deleted',
+      failed: 'Could not delete the café',
       action: SnackBarAction(
         label: 'Undo',
-        onPressed: () => catalog.restore(deleted),
+        onPressed: () async {
+          try {
+            final restored = await repo.restore(cafe);
+            showCafeWriteResult(
+              messenger,
+              restored,
+              saved: '${cafe.name} restored',
+              failed: 'Could not restore the café',
+            );
+          } catch (error) {
+            showCafeMessage(
+              messenger,
+              'Could not restore the café. ${cafeErrorMessage(error)}',
+            );
+          }
+        },
       ),
-    ),
-  );
+    );
+  } catch (error) {
+    showCafeMessage(
+      messenger,
+      'Could not delete the café. ${cafeErrorMessage(error)}',
+    );
+  }
 }

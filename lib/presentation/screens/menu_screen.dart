@@ -58,13 +58,13 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
     final cafe = widget.cafe;
     if (!await confirmCafeDeletion(context, cafe) || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    final catalog = ref.read(cafeCatalogProvider.notifier);
+    final catalog = ref.read(cafeRepositoryProvider.future);
     if (context.canPop()) {
       context.pop();
     } else {
       context.goNamed(AppRoute.home.name);
     }
-    deleteCafe(messenger, catalog, cafe);
+    await deleteCafe(messenger, catalog, cafe);
   }
 
   @override

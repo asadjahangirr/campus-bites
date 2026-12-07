@@ -5,6 +5,7 @@ import 'screen_body.dart';
 import '../../app/spacing.dart';
 import '../../app/router.dart';
 import '../../data/demo_session.dart';
+import '../../data/cafe_catalog.dart';
 import 'common_widgets.dart';
 import 'primary_button.dart';
 
@@ -189,7 +190,9 @@ class _AuthFormState extends State<AuthForm> {
                 OutlinedButton.icon(
                   onPressed: () => context.goNamed(AppRoute.home.name),
                   icon: const Icon(Icons.arrow_forward_rounded, size: 17),
-                  label: const Text('Explore demo'),
+                  label: const Text(
+                    useFirebaseCatalog ? 'Open cloud catalog' : 'Explore demo',
+                  ),
                 ),
             ],
           ),

@@ -7,6 +7,7 @@ import '../../app/spacing.dart';
 import '../../data/cafe_catalog.dart';
 import '../../data/sample_data.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/cafe_feedback.dart';
 import '../widgets/screen_body.dart';
 
 class CafeFormScreen extends ConsumerStatefulWidget {
@@ -19,6 +20,7 @@ class CafeFormScreen extends ConsumerStatefulWidget {
 
 class _CafeFormScreenState extends ConsumerState<CafeFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  bool _saving = false;
   late final _name = TextEditingController(text: widget.cafe?.name);
   late final _location = TextEditingController(text: widget.cafe?.location);
 
@@ -29,23 +31,36 @@ class _CafeFormScreenState extends ConsumerState<CafeFormScreen> {
     super.dispose();
   }
 
-  void _save() {
-    if (!_formKey.currentState!.validate()) return;
-    final catalog = ref.read(cafeCatalogProvider.notifier);
+  Future<void> _save() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
     final id = widget.cafe?.id;
-    if (id == null) {
-      catalog.add(name: _name.text, location: _location.text);
-    } else {
-      catalog.update(id, name: _name.text, location: _location.text);
-    }
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Saved')));
-    if (context.canPop()) {
-      context.pop();
-    } else if (id case final String cafeId) {
-      context.goNamed(AppRoute.menu.name, pathParameters: {'cafeId': cafeId});
-    } else {
-      context.goNamed(AppRoute.home.name);
+    final name = _name.text;
+    final location = _location.text;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _saving = true);
+    try {
+      final repo = await ref.read(cafeRepositoryProvider.future);
+      final result = id == null
+          ? await repo.add(name: name, location: location)
+          : await repo.update(id, name: name, location: location);
+      showCafeWriteResult(
+        messenger,
+        result,
+        saved: 'Saved',
+        failed: 'Could not save',
+      );
+      if (!mounted) return;
+      if (context.canPop()) {
+        context.pop();
+      } else if (id != null) {
+        context.goNamed(AppRoute.menu.name, pathParameters: {'cafeId': id});
+      } else {
+        context.goNamed(AppRoute.home.name);
+      }
+    } catch (error) {
+      showCafeMessage(messenger, 'Could not save. ${cafeErrorMessage(error)}');
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -77,7 +92,10 @@ class _CafeFormScreenState extends ConsumerState<CafeFormScreen> {
             onFieldSubmitted: (_) => _save(),
           ),
           const SizedBox(height: Gap.l),
-          PrimaryButton(label: 'Save', onPressed: _save),
+          PrimaryButton(
+            label: _saving ? 'Saving…' : 'Save',
+            onPressed: _saving ? null : _save,
+          ),
         ],
       ),
     ),

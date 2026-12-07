@@ -10,6 +10,7 @@ import '../../data/demo_session.dart';
 import '../../data/cafe_catalog.dart';
 import '../../app/theme.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/cafe_catalog_status.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/summary_line.dart';
 
@@ -56,7 +57,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         ),
       );
     }
-    if (ref.watch(cafeProvider(cafe.id))?.open != true) {
+    final listedCafe = ref.watch(cafeProvider(cafe.id));
+    if (listedCafe.isLoading || listedCafe.hasError) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Checkout')),
+        body: ScreenBody(
+          children: [
+            if (listedCafe.isLoading)
+              const CafeCatalogLoading()
+            else
+              CafeCatalogError(listedCafe.error!),
+          ],
+        ),
+      );
+    }
+    if (listedCafe.asData?.value?.open != true) {
       return Scaffold(
         appBar: AppBar(title: const Text('Checkout')),
         body: EmptyMessage(

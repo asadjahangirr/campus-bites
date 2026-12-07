@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
 import '../../app/spacing.dart';
+import '../../data/cafe.dart';
 import '../../data/cafe_catalog.dart';
 import '../../data/demo_session.dart';
 import '../widgets/cafe_card.dart';
+import '../widgets/cafe_catalog_status.dart';
 import '../widgets/cafe_delete.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/screen_body.dart';
@@ -85,59 +87,80 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: Gap.l),
           Text('Cafés on campus', style: theme.textTheme.headlineMedium),
           const SizedBox(height: Gap.m),
-          if (cafes.isEmpty)
-            const Panel(child: Text('No cafés yet. Tap Add café to add one.'))
-          else
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final columns = constraints.maxWidth >= 864
-                    ? 3
-                    : constraints.maxWidth >= 544
-                    ? 2
-                    : 1;
-                final cardWidth =
-                    (constraints.maxWidth - Gap.m * (columns - 1)) / columns;
-                return Wrap(
-                  spacing: Gap.m,
-                  runSpacing: Gap.m,
-                  children: [
-                    for (final cafe in cafes)
-                      SizedBox(
-                        key: ValueKey(cafe.id),
-                        width: cardWidth,
-                        child: Dismissible(
-                          key: ValueKey('delete-${cafe.id}'),
-                          direction: DismissDirection.endToStart,
-                          confirmDismiss: (_) =>
-                              confirmCafeDeletion(context, cafe),
-                          onDismissed: (_) => deleteCafe(
-                            ScaffoldMessenger.of(context),
-                            ref.read(cafeCatalogProvider.notifier),
-                            cafe,
-                          ),
-                          background: ColoredBox(
-                            color: theme.colorScheme.errorContainer,
-                            child: Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: Padding(
-                                padding: const EdgeInsets.all(Gap.m),
-                                child: Icon(
-                                  Icons.delete_outline,
-                                  color: theme.colorScheme.onErrorContainer,
-                                ),
-                              ),
-                            ),
-                          ),
-                          child: CafeCard(cafe),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
+          cafes.when(
+            loading: () => const CafeCatalogLoading(),
+            error: (error, _) => CafeCatalogError(error),
+            data: (rows) => rows.isEmpty
+                ? const Panel(
+                    child: Text('No cafés yet. Tap Add café to add one.'),
+                  )
+                : _CafeGrid(rows),
+          ),
         ],
       ),
       bottomNavigationBar: const CampusNav(0),
+    );
+  }
+}
+
+class _CafeGrid extends ConsumerWidget {
+  const _CafeGrid(this.cafes);
+  final List<Cafe> cafes;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 864
+            ? 3
+            : constraints.maxWidth >= 544
+            ? 2
+            : 1;
+        final cardWidth =
+            (constraints.maxWidth - Gap.m * (columns - 1)) / columns;
+        return Wrap(
+          spacing: Gap.m,
+          runSpacing: Gap.m,
+          children: [
+            for (final cafe in cafes)
+              SizedBox(
+                key: ValueKey(cafe.id),
+                width: cardWidth,
+                child: Dismissible(
+                  key: ValueKey('delete-${cafe.id}'),
+                  direction: DismissDirection.endToStart,
+                  confirmDismiss: (_) async {
+                    if (await confirmCafeDeletion(context, cafe) &&
+                        context.mounted) {
+                      await deleteCafe(
+                        ScaffoldMessenger.of(context),
+                        ref.read(cafeRepositoryProvider.future),
+                        cafe,
+                      );
+                    }
+                    // The repository stream removes the card when the delete is applied.
+                    return false;
+                  },
+                  background: ColoredBox(
+                    color: colors.errorContainer,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Padding(
+                        padding: const EdgeInsets.all(Gap.m),
+                        child: Icon(
+                          Icons.delete_outline,
+                          color: colors.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ),
+                  child: CafeCard(cafe),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

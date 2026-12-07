@@ -6,6 +6,7 @@ import '../../app/spacing.dart';
 import '../../data/sample_data.dart';
 import '../../data/cafe_catalog.dart';
 import '../widgets/cafe_card.dart';
+import '../widgets/cafe_catalog_status.dart';
 import '../widgets/common_widgets.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -23,18 +24,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final query = _query.trim().toLowerCase();
-    final results = ref
-        .watch(cafeCatalogProvider)
-        .where(
-          (cafe) =>
-              (!_openOnly || cafe.open) &&
-              (!_favoritesOnly || cafe.favorite) &&
-              (cafe.name.toLowerCase().contains(query) ||
-                  cafe.location.toLowerCase().contains(query) ||
-                  (menus[cafe.id] ?? const []).any(
-                    (food) => food.name.toLowerCase().contains(query),
-                  )),
-        );
+    final catalog = ref.watch(cafeCatalogProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Search & filter'),
@@ -72,22 +62,42 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: Gap.s),
-          if (results.isEmpty)
-            const Panel(child: Text('No cafés match your search.')),
-          for (final cafe in results) ...[
-            CafeCard(
-              cafe,
-              query:
-                  (cafe.name.toLowerCase().contains(query) ||
-                      cafe.location.toLowerCase().contains(query))
-                  ? ''
-                  : _query.trim(),
-            ),
-            const SizedBox(height: Gap.s),
-          ],
+          catalog.when(
+            loading: () => const CafeCatalogLoading(),
+            error: (error, _) => CafeCatalogError(error),
+            data: (cafes) {
+              final results = cafes.where(
+                (cafe) =>
+                    (!_openOnly || cafe.open) &&
+                    (!_favoritesOnly || cafe.favorite) &&
+                    (_matchesCafe(cafe, query) ||
+                        (menus[cafe.id] ?? const []).any(
+                          (food) => food.name.toLowerCase().contains(query),
+                        )),
+              );
+              return Column(
+                children: [
+                  if (results.isEmpty)
+                    const Panel(child: Text('No cafés match your search.')),
+                  for (final cafe in results)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: Gap.s),
+                      child: CafeCard(
+                        cafe,
+                        query: _matchesCafe(cafe, query) ? '' : _query.trim(),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ],
       ),
       bottomNavigationBar: const CampusNav(0),
     );
   }
 }
+
+bool _matchesCafe(Cafe cafe, String query) =>
+    cafe.name.toLowerCase().contains(query) ||
+    cafe.location.toLowerCase().contains(query);

@@ -126,18 +126,21 @@ class FirestoreCafeRepository implements CafeRepository {
   };
 
   Future<CafeWrite> _write(Future<void> Function() operation) async {
-    final confirmation = Future<void>.sync(operation).then<void>(
-      (_) {},
-      onError: (Object error, StackTrace stack) {
-        Error.throwWithStackTrace(_messageFor(error), stack);
-      },
-    );
+    final confirmation = _confirm(operation);
     try {
       await confirmation.timeout(const Duration(seconds: 3));
       return const CafeWrite.saved();
     } on TimeoutException {
       // The SDK keeps the local write queued and completes this future after reconnecting.
       return CafeWrite.pending(confirmation);
+    }
+  }
+
+  Future<void> _confirm(Future<void> Function() operation) async {
+    try {
+      await operation();
+    } catch (error, stack) {
+      Error.throwWithStackTrace(_messageFor(error), stack);
     }
   }
 

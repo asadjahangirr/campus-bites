@@ -6,6 +6,7 @@ import '../../app/router.dart';
 import '../../data/cafe_catalog.dart';
 import '../../data/sample_data.dart';
 import 'app_card.dart';
+import 'cafe_feedback.dart';
 
 class CafeCard extends ConsumerWidget {
   const CafeCard(this.cafe, {super.key, this.query = ''});
@@ -31,8 +32,26 @@ class CafeCard extends ConsumerWidget {
         isSelected: cafe.favorite,
         icon: const Icon(Icons.favorite_border),
         selectedIcon: Icon(Icons.favorite, color: colors.primary),
-        onPressed: () =>
-            ref.read(cafeCatalogProvider.notifier).toggleFavorite(cafe.id),
+        onPressed: () async {
+          final messenger = ScaffoldMessenger.of(context);
+          try {
+            final repo = await ref.read(cafeRepositoryProvider.future);
+            final result = await repo.setFavorite(cafe.id, !cafe.favorite);
+            if (result.pending != null) {
+              showCafeWriteResult(
+                messenger,
+                result,
+                saved: 'Favorite updated',
+                failed: 'Could not update favorite',
+              );
+            }
+          } catch (error) {
+            showCafeMessage(
+              messenger,
+              'Could not update favorite. ${cafeErrorMessage(error)}',
+            );
+          }
+        },
       ),
       onTap: () => context.pushNamed(
         AppRoute.menu.name,

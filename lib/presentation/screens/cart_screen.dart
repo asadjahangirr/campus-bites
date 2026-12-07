@@ -10,6 +10,7 @@ import '../../data/demo_session.dart';
 import '../../data/cafe_catalog.dart';
 import '../../app/theme.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/cafe_catalog_status.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/summary_line.dart';
 
@@ -20,8 +21,8 @@ class CartScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final demo = SessionScope.of(context);
     final cafe = demo.cartCafe;
-    final pickupAvailable =
-        cafe != null && ref.watch(cafeProvider(cafe.id))?.open == true;
+    final listedCafe = cafe == null ? null : ref.watch(cafeProvider(cafe.id));
+    final pickupAvailable = listedCafe?.asData?.value?.open == true;
     return Scaffold(
       appBar: AppBar(title: const Text('My cart')),
       body: cafe == null
@@ -118,7 +119,10 @@ class CartScreen extends ConsumerWidget {
                       label: const Text('Add more items'),
                     ),
                   ),
-                if (!pickupAvailable) ...[
+                if (listedCafe?.isLoading == true) const CafeCatalogLoading(),
+                if (listedCafe?.hasError == true)
+                  CafeCatalogError(listedCafe!.error!),
+                if (listedCafe?.asData != null && !pickupAvailable) ...[
                   const Panel(
                     child: Text(
                       'Pickup is unavailable. Remove these items or choose another café.',

@@ -21,6 +21,8 @@ import '../presentation/screens/search_screen.dart';
 import '../presentation/screens/sign_up_screen.dart';
 import '../presentation/screens/unavailable_screen.dart';
 import '../presentation/screens/welcome_screen.dart';
+import '../presentation/widgets/screen_body.dart';
+import '../presentation/widgets/cafe_catalog_status.dart';
 
 enum AppRoute {
   welcome,
@@ -160,10 +162,23 @@ GoRouter createRouter(DemoSession session) => GoRouter(
 Widget _cafeScreen(GoRouterState state, Widget Function(Cafe) build) =>
     Consumer(
       builder: (context, ref, _) {
-        final cafe = ref.watch(cafeProvider(state.pathParameters['cafeId']!));
-        return cafe == null
-            ? const UnavailableScreen(missingCafe: true)
-            : build(cafe);
+        final id = state.pathParameters['cafeId'];
+        if (id == null) return const UnavailableScreen(missingCafe: true);
+        return ref
+            .watch(cafeProvider(id))
+            .when(
+              loading: () => Scaffold(
+                appBar: AppBar(title: const Text('Café')),
+                body: const ScreenBody(children: [CafeCatalogLoading()]),
+              ),
+              error: (error, _) => Scaffold(
+                appBar: AppBar(title: const Text('Café')),
+                body: ScreenBody(children: [CafeCatalogError(error)]),
+              ),
+              data: (cafe) => cafe == null
+                  ? const UnavailableScreen(missingCafe: true)
+                  : build(cafe),
+            );
       },
     );
 
