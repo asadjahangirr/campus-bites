@@ -1,8 +1,13 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../widgets/screen_body.dart';
+import '../../app/spacing.dart';
 import '../../app/router.dart';
 import '../../data/sample_data.dart';
+import '../../data/cafe_catalog.dart';
+import '../widgets/cafe_delete.dart';
 import '../../data/demo_session.dart';
 import '../../app/theme.dart';
 import '../widgets/common_widgets.dart';
@@ -18,22 +23,23 @@ enum _MenuState {
   final String label;
 }
 
-class MenuScreen extends StatefulWidget {
+enum _CafeAction { edit, delete }
+
+class MenuScreen extends ConsumerStatefulWidget {
   const MenuScreen(this.cafe, {super.key, this.initialQuery = ''});
   final Cafe cafe;
   final String initialQuery;
 
   @override
-  State<MenuScreen> createState() => _MenuScreenState();
+  ConsumerState<MenuScreen> createState() => _MenuScreenState();
 }
 
-class _MenuScreenState extends State<MenuScreen> {
+class _MenuScreenState extends ConsumerState<MenuScreen> {
   late final _search = TextEditingController(text: widget.initialQuery);
   String _category = 'All';
   bool _showMore = false;
-  late _MenuState _state = widget.cafe.open
-      ? _MenuState.normal
-      : _MenuState.empty;
+  _MenuState? _previewState;
+  late String _query = widget.initialQuery;
 
   @override
   void dispose() {
@@ -42,12 +48,23 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 
   Future<void> _retry() async {
-    setState(() => _state = _MenuState.loading);
+    setState(() => _previewState = _MenuState.loading);
     await Future<void>.delayed(const Duration(milliseconds: 600));
-    if (!mounted || _state != _MenuState.loading) return;
-    setState(
-      () => _state = widget.cafe.open ? _MenuState.normal : _MenuState.empty,
-    );
+    if (!mounted || _previewState != _MenuState.loading) return;
+    setState(() => _previewState = null);
+  }
+
+  Future<void> _delete() async {
+    final cafe = widget.cafe;
+    if (!await confirmCafeDeletion(context, cafe) || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final catalog = ref.read(cafeCatalogProvider.notifier);
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.goNamed(AppRoute.home.name);
+    }
+    deleteCafe(messenger, catalog, cafe);
   }
 
   @override
@@ -55,7 +72,10 @@ class _MenuScreenState extends State<MenuScreen> {
     final cafe = widget.cafe;
     final demo = SessionScope.of(context);
     final menu = menus[cafe.id] ?? const [];
-    final query = _search.text.trim().toLowerCase();
+    final state =
+        _previewState ??
+        (cafe.open && menu.isNotEmpty ? _MenuState.normal : _MenuState.empty);
+    final query = _query.trim().toLowerCase();
     final results = menu
         .where(
           (food) =>
@@ -67,12 +87,14 @@ class _MenuScreenState extends State<MenuScreen> {
         .toList();
     final visible = _showMore ? results : results.take(3);
     final Widget body;
-    switch (_state) {
+    switch (state) {
       case _MenuState.empty:
         body = EmptyMessage(
           icon: Icons.shopping_basket_outlined,
           title: 'No items right now',
-          message: 'The café may be closed or its menu may be unavailable.',
+          message: cafe.open
+              ? 'The menu is unavailable right now.'
+              : '${cafe.name} · ${cafe.location} · Pickup unavailable',
           actions: [
             OutlinedButton(
               onPressed: () => goToTab(context, 0),
@@ -95,12 +117,12 @@ class _MenuScreenState extends State<MenuScreen> {
         );
       case _MenuState.loading:
       case _MenuState.normal:
-        body = PageBody(
+        body = ScreenBody(
           children: [
             Text(cafe.name, style: Theme.of(context).textTheme.headlineLarge),
-            const SizedBox(height: 8),
+            const SizedBox(height: Gap.s),
             Wrap(
-              spacing: 8,
+              spacing: Gap.s,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Tag(cafe.open ? 'Open' : 'Closed'),
@@ -111,49 +133,49 @@ class _MenuScreenState extends State<MenuScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Gap.m),
             TextField(
               controller: _search,
-              onChanged: (_) => setState(() {}),
+              onChanged: (value) => setState(() => _query = value),
               decoration: const InputDecoration(
                 hintText: 'Search this menu',
                 prefixIcon: Icon(Icons.search_rounded),
               ),
             ),
-            const SizedBox(height: 9),
+            const SizedBox(height: Gap.s),
             Wrap(
-              spacing: 7,
+              spacing: Gap.s,
               children: [
                 for (final category in ['All', 'Drinks', 'Snacks', 'Meals'])
                   ChoiceChip(
                     showCheckmark: false,
                     label: Text(category),
-                    selectedColor: clay,
+                    selectedColor: context.campusColors.clay,
                     selected: _category == category,
                     onSelected: (_) => setState(() => _category = category),
                   ),
               ],
             ),
-            const SizedBox(height: 12),
-            if (_state == _MenuState.loading) ...[
+            const SizedBox(height: Gap.s),
+            if (state == _MenuState.loading) ...[
               for (var index = 0; index < 3; index++) ...[
                 const _MenuSkeleton(),
-                const SizedBox(height: 9),
+                const SizedBox(height: Gap.s),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: Gap.s),
               const Center(
                 child: CircularProgressIndicator(
                   semanticsLabel: 'Loading menu',
                 ),
               ),
-              const SizedBox(height: 9),
+              const SizedBox(height: Gap.s),
               const Center(child: Text('Loading menu…')),
             ] else ...[
               if (results.isEmpty)
                 const Panel(child: Text('No items match your search.')),
               for (final food in visible) ...[
                 _FoodCard(cafe, food),
-                const SizedBox(height: 9),
+                const SizedBox(height: Gap.s),
               ],
               if (results.length > 3)
                 Center(
@@ -174,14 +196,38 @@ class _MenuScreenState extends State<MenuScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Café menu'),
+        title: Text(state == _MenuState.empty ? cafe.name : 'Café menu'),
         actions: [
           PopupMenuButton<_MenuState>(
             tooltip: 'Preview menu states',
-            onSelected: (state) => setState(() => _state = state),
+            onSelected: (selected) => setState(() {
+              _previewState = selected == _MenuState.normal ? null : selected;
+            }),
             itemBuilder: (context) => [
               for (final state in _MenuState.values)
                 PopupMenuItem(value: state, child: Text(state.label)),
+            ],
+          ),
+          PopupMenuButton<_CafeAction>(
+            tooltip: 'Café actions',
+            icon: const Icon(Icons.more_horiz),
+            onSelected: (action) {
+              switch (action) {
+                case _CafeAction.edit:
+                  context.pushNamed(
+                    AppRoute.editCafe.name,
+                    pathParameters: {'cafeId': cafe.id},
+                  );
+                case _CafeAction.delete:
+                  _delete();
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: _CafeAction.edit, child: Text('Edit café')),
+              PopupMenuItem(
+                value: _CafeAction.delete,
+                child: Text('Delete café'),
+              ),
             ],
           ),
           const CartButton(),
@@ -191,7 +237,7 @@ class _MenuScreenState extends State<MenuScreen> {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (demo.count > 0 && _state == _MenuState.normal)
+          if (demo.count > 0 && state == _MenuState.normal)
             BottomAction(
               child: FilledButton(
                 onPressed: () => goToTab(context, 2),
@@ -222,19 +268,23 @@ class _MenuSkeleton extends StatelessWidget {
           width: 55,
           height: 50,
           decoration: BoxDecoration(
-            color: oat,
+            color: context.campusColors.oat,
             borderRadius: BorderRadius.circular(9),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: Gap.s),
         Expanded(
           flex: 7,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(width: 125, height: 10, color: oat),
-              const SizedBox(height: 9),
-              Container(width: 82, height: 8, color: oat),
+              Container(
+                width: 125,
+                height: 10,
+                color: context.campusColors.oat,
+              ),
+              const SizedBox(height: Gap.s),
+              Container(width: 82, height: 8, color: context.campusColors.oat),
             ],
           ),
         ),
@@ -255,20 +305,20 @@ class _FoodCard extends StatelessWidget {
       pathParameters: {'cafeId': cafe.id, 'itemId': food.id},
     );
     return Material(
-      color: paper,
+      color: context.campusColors.paper,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: lineColor),
+        side: BorderSide(color: context.campusColors.lineColor),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: details,
         child: Padding(
-          padding: const EdgeInsets.all(9),
+          padding: const EdgeInsets.all(Gap.s),
           child: Row(
             children: [
               Flexible(child: FoodPlaceholder(foodId: food.id)),
-              const SizedBox(width: 11),
+              const SizedBox(width: Gap.s),
               Expanded(
                 flex: 4,
                 child: Column(
@@ -280,14 +330,14 @@ class _FoodCard extends StatelessWidget {
                     ),
                     Text(
                       food.description,
-                      style: const TextStyle(fontSize: 12),
+                      style: Theme.of(context).textTheme.bodySmall,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       money(food.price),
-                      style: const TextStyle(
-                        color: rust,
+                      style: TextStyle(
+                        color: context.campusColors.rust,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -298,8 +348,8 @@ class _FoodCard extends StatelessWidget {
                 tooltip: 'Customize ${food.name}',
                 onPressed: details,
                 style: IconButton.styleFrom(
-                  backgroundColor: clay,
-                  foregroundColor: rust,
+                  backgroundColor: context.campusColors.clay,
+                  foregroundColor: context.campusColors.rust,
                 ),
                 icon: const Icon(Icons.add_rounded),
               ),

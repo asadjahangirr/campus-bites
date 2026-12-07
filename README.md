@@ -1,6 +1,6 @@
 # Campus Bites
 
-A Flutter prototype for ordering ahead from university cafés. The lab version uses sample data, icon placeholders, a shared theme, and GoRouter. Cart and profile edits live in memory for the demo.
+A Flutter prototype for ordering ahead from university cafés. Café discovery and ordering use in-memory demo data. See the [project guide](PROJECT_GUIDE.md) for setup, features, and the requirements covered.
 
 ## Run
 
@@ -9,7 +9,7 @@ flutter --no-version-check pub get
 flutter --no-version-check run
 ```
 
-On Windows, add `-d edge` to preview the app in a browser. Select **Get started**, then **Explore demo** on the login screen. Try Majeed Huts to place a sample order. On a café menu, use the three-dot button to preview all four menu states.
+On Windows, add `-d edge` to preview the app in a browser. Select **Get started**, then **Explore demo** on the login screen. Try Majeed Huts to place a sample order. On a café menu, use **Preview menu states** to switch between all four menu states.
 
 ## Project structure
 
@@ -19,8 +19,10 @@ lib/
   app/
     router.dart
     theme.dart
+    spacing.dart
   data/
     sample_data.dart
+    cafe_catalog.dart
     demo_session.dart
   presentation/
     screens/
@@ -161,6 +163,133 @@ Uses the error treatment from the menu states sketch.
 | Order Status | Live order updates and QR pickup scanning | Firebase and hardware labs |
 | My Orders | Fetch active and past orders from the database | Database lab |
 | Profile and Edit Profile | Persist the student's profile and notification preference | Firebase lab |
+
+
+## Events
+
+The campus café catalog is the lab’s editable list. Home, Search, and Café Menu read the same Riverpod state. Add, edit, favorite, delete, and undo update that state in memory. The **Done** column records implemented behavior. The regression tests exercise the café workflow, menu previews, search, ordering, and profile settings.
+
+| Screen | User action | Result | Done |
+| --- | --- | --- | --- |
+| Welcome | Get started | Opens the login form. | ✓ |
+| Login | Types a university email | Updates the form field. | ✓ |
+| Login | Types a password | Updates the masked field. | ✓ |
+| Login | Toggles password visibility | Shows or hides the password. | ✓ |
+| Login | Submits invalid fields | Shows inline errors and keeps the form open. | ✓ |
+| Login | Submits valid fields | Opens Home and uses the entered email in the demo profile. | ✓ |
+| Login | Selects Forgot password | Explains the demo password-reset status. | ✓ |
+| Login | Selects OK in the reset dialog | Closes the dialog. | ✓ |
+| Login | Selects Sign up | Opens the sign-up form. | ✓ |
+| Login | Selects Explore demo | Opens Home with the current in-memory demo session. | ✓ |
+| Sign up | Types a name | Updates the name field. | ✓ |
+| Sign up | Types a university email | Updates the email field. | ✓ |
+| Sign up | Types a password | Updates the password field. | ✓ |
+| Sign up | Types a confirmation | Updates the confirmation field. | ✓ |
+| Sign up | Toggles password visibility | Shows or hides both password fields. | ✓ |
+| Sign up | Submits invalid fields | Shows missing name, malformed university email, short password, or mismatch errors. | ✓ |
+| Sign up | Submits valid fields | Updates the name and email for the demo and opens Home. | ✓ |
+| Sign up | Selects Log in | Returns to the login form. | ✓ |
+| Home | Selects Add café | Opens a blank café form. | ✓ |
+| Home | Selects Search food or cafés | Opens Search & filter. | ✓ |
+| Home | Selects Track | Opens the current order by its ID. | ✓ |
+| Home | Selects a café card | Opens the café menu for that ID. | ✓ |
+| Home | Taps a café’s favorite icon | Toggles the favorite and refreshes the shared list. | ✓ |
+| Home | Swipes a café card left | Opens the delete confirmation. | ✓ |
+| Add café | Types a café name | Updates the form input with a 48-character limit. | ✓ |
+| Add café | Types a campus location | Updates the form input with a 100-character limit. | ✓ |
+| Add café | Saves with a blank or whitespace-only field | Shows an inline error and keeps the draft open. | ✓ |
+| Add café | Saves valid fields | Adds a café, shows Saved, and returns to Home. | ✓ |
+| Search | Types a query | Filters the shared catalog by café name, location, or sample food name. | ✓ |
+| Search | Toggles Open now | Includes or excludes closed cafés. | ✓ |
+| Search | Toggles Favorites | Shows all results or favorites only. | ✓ |
+| Search | Selects a result | Opens that café and carries a matching food query into the menu. | ✓ |
+| Search | Taps a café’s favorite icon | Updates the same favorite state used on Home. | ✓ |
+| Café menu | Selects a preview state | Shows the normal, loading, empty, or error preview. | ✓ |
+| Café menu | Types in Search this menu | Filters menu items by name or description. | ✓ |
+| Café menu | Selects a category | Filters menu items by All, Drinks, Snacks, or Meals. | ✓ |
+| Café menu | Selects View more items or Show fewer items | Expands or collapses the current results. | ✓ |
+| Café menu | Selects an item card | Opens the corresponding food item by ID. | ✓ |
+| Café menu | Selects Customize | Opens the same food detail from its shortcut. | ✓ |
+| Café menu | Selects Edit café from Café actions | Opens the café form with its current values. | ✓ |
+| Café menu | Selects Delete café from Café actions | Opens the delete confirmation. | ✓ |
+| Café menu | Selects Retry | Shows loading feedback and restores the demo menu state. | ✓ |
+| Café menu | Selects Back to cafés | Returns to Home from the empty or error state. | ✓ |
+| Café menu | Selects View cart | Opens the current cart. | ✓ |
+| Edit café | Changes the name | Updates the name field. | ✓ |
+| Edit café | Changes the location | Updates the location field. | ✓ |
+| Edit café | Saves invalid fields | Shows inline validation. | ✓ |
+| Edit café | Saves valid fields | Updates the same café, shows Saved, and returns to its details. | ✓ |
+| Delete confirmation | Selects Cancel | Keeps the café in the list. | ✓ |
+| Delete confirmation | Selects Delete | Removes the café and shows the Undo action. Detail returns to the previous screen. | ✓ |
+| Delete message | Selects Undo | Restores the same café, its position, and favorite state. | ✓ |
+| Item details | Selects a portion | Updates the portion and unit price. | ✓ |
+| Item details | Types a customization note | Adds the note to the pending cart item. | ✓ |
+| Item details | Increases quantity | Increments the quantity and displayed price. | ✓ |
+| Item details | Decreases quantity | Decrements the quantity and stops at one. | ✓ |
+| Item details | Selects Add to cart | Adds the selected configuration and opens Cart. | ✓ |
+| Switch café dialog | Selects Keep cart | Closes the dialog and preserves the current cart. | ✓ |
+| Switch café dialog | Selects Switch café | Replaces the current cart with the selected item from the new café. | ✓ |
+| Cart | Increases an item quantity | Updates the quantity and totals. | ✓ |
+| Cart | Decreases an item quantity | Updates totals and removes the line when the quantity reaches zero. | ✓ |
+| Cart | Selects Remove | Removes that cart line. | ✓ |
+| Cart | Selects Add more items | Returns to the cart’s café menu if pickup is available. | ✓ |
+| Cart | Selects Browse cafés | Returns to Home from the empty cart. | ✓ |
+| Cart | Selects Proceed to checkout | Opens checkout when the café is available. | ✓ |
+| Checkout | Selects As soon as possible | Clears any custom time and shows the default pickup estimate. | ✓ |
+| Checkout | Selects Choose a time | Opens the time picker. | ✓ |
+| Checkout | Confirms a pickup time | Updates the order’s pickup selection. | ✓ |
+| Checkout | Cancels the time picker | Keeps the current pickup selection. | ✓ |
+| Checkout | Selects a payment option | Updates the demo order’s payment method. | ✓ |
+| Checkout | Selects Place demo order | Creates an in-memory order and opens its confirmation. | ✓ |
+| Checkout | Selects Back to cafés when pickup is unavailable | Returns to Home. | ✓ |
+| Order confirmation | Selects Track order | Opens the status for the new order. | ✓ |
+| Order confirmation | Selects Back to home | Returns to Home. | ✓ |
+| Order confirmation | Selects Close | Returns to Home. | ✓ |
+| Order status | Toggles the notification icon | Updates the same notification preference shown in Profile. | ✓ |
+| Order status | Selects Scan pickup QR | Opens the pickup scanner information dialog. | ✓ |
+| Order status | Selects OK in the QR dialog | Closes the dialog. | ✓ |
+| My Orders | Selects an active order | Shows that order’s status timeline. | ✓ |
+| My Orders | Selects a past order | Shows the corresponding completed or cancelled order. | ✓ |
+| Profile | Toggles order notifications | Updates the preference and the order status icon. | ✓ |
+| Profile | Selects My orders | Opens the active and past orders. | ✓ |
+| Profile | Selects Edit profile | Opens the prefilled profile form. | ✓ |
+| Profile | Selects Help & about | Shows the project information dialog. | ✓ |
+| Profile | Closes Help & about | Returns to Profile. | ✓ |
+| Profile | Selects Log out | Returns to Welcome. | ✓ |
+| Edit profile | Changes the name | Updates the display name draft. | ✓ |
+| Edit profile | Changes the university email | Updates the email draft. | ✓ |
+| Edit profile | Saves invalid fields | Shows the missing name or email error. | ✓ |
+| Edit profile | Saves valid fields | Updates the demo profile and returns to Profile. | ✓ |
+| Unavailable page | Selects Back to home | Recovers from a missing café, item, or order link. | ✓ |
+| App bar | Selects Back | Returns to the previous route when the screen was pushed. | ✓ |
+| App bar | Selects the cart icon | Opens the cart and shows the current item count on the badge. | ✓ |
+| Bottom navigation | Selects Home | Opens the campus café catalog. | ✓ |
+| Bottom navigation | Selects Orders | Opens active and past orders. | ✓ |
+| Bottom navigation | Selects Cart | Opens the current cart. | ✓ |
+| Bottom navigation | Selects Profile | Opens the demo profile and settings. | ✓ |
+
+## Layout
+
+The responsive widget test exercises the listed routes at **360, 600, and 1000 logical pixels**. The captures below compare Home and Login before and after the events lab. Home uses one, two, and three columns at those widths. Forms and detail screens keep their content centered and scrollable.
+
+| Screens checked | At 360 | At 600 | At 1000 |
+| --- | --- | --- | --- |
+| Welcome, Login, and Sign up | ✓ | ✓ | ✓ |
+| Home, Search, Add café, and Edit café | ✓ | ✓ | ✓ |
+| Café Menu, Item Details, and Unavailable | ✓ | ✓ | ✓ |
+| Cart, Checkout, and Order Confirmation | ✓ | ✓ | ✓ |
+| Order Status, My Orders, Profile, and Edit Profile | ✓ | ✓ | ✓ |
+
+Shared layout checks cover app bar styling, scrollable forms, 8/16/24 content spacing, theme typography, button targets, and the common card and button widgets. Home, Search, Cart, My Orders, and Café Menu have empty-state feedback. The menu preview and Retry show loading feedback.
+
+| Screen | Width (px) | Before | After |
+| --- | ---: | --- | --- |
+| Home | 360 | <img src="docs/events-layout/before-home-360.png" alt="Before home at 360px" width="250"> | <img src="docs/events-layout/after-home-360.png" alt="After home at 360px" width="250"> |
+| Home | 600 | <img src="docs/events-layout/before-home-600.png" alt="Before home at 600px" width="250"> | <img src="docs/events-layout/after-home-600.png" alt="After home at 600px" width="250"> |
+| Home | 1000 | <img src="docs/events-layout/before-home-1000.png" alt="Before home at 1000px" width="250"> | <img src="docs/events-layout/after-home-1000.png" alt="After home at 1000px" width="250"> |
+| Login | 360 | <img src="docs/events-layout/before-login-360.png" alt="Before login at 360px" width="250"> | <img src="docs/events-layout/after-login-360.png" alt="After login at 360px" width="250"> |
+| Login | 600 | <img src="docs/events-layout/before-login-600.png" alt="Before login at 600px" width="250"> | <img src="docs/events-layout/after-login-600.png" alt="After login at 600px" width="250"> |
+| Login | 1000 | <img src="docs/events-layout/before-login-1000.png" alt="Before login at 1000px" width="250"> | <img src="docs/events-layout/after-login-1000.png" alt="After login at 1000px" width="250"> |
 
 ## Verify
 

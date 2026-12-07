@@ -45,7 +45,7 @@ class DemoSession extends ChangeNotifier {
     final price = size == 'Half' ? (food.halfPrice ?? food.price) : food.price;
     for (final line in cart) {
       if (line.food == food &&
-          line.cafe == cafe &&
+          line.cafe.id == cafe.id &&
           line.size == size &&
           line.note == note) {
         line.quantity += quantity;

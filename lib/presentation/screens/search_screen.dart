@@ -1,37 +1,46 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/screen_body.dart';
+import '../../app/spacing.dart';
 import '../../data/sample_data.dart';
+import '../../data/cafe_catalog.dart';
 import '../widgets/cafe_card.dart';
 import '../widgets/common_widgets.dart';
 
-class SearchScreen extends StatefulWidget {
+class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
   @override
-  State<SearchScreen> createState() => _SearchScreenState();
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen> {
+class _SearchScreenState extends ConsumerState<SearchScreen> {
   String _query = '';
   bool _openOnly = false;
+  bool _favoritesOnly = false;
 
   @override
   Widget build(BuildContext context) {
     final query = _query.trim().toLowerCase();
-    final results = cafes.where(
-      (cafe) =>
-          (!_openOnly || cafe.open) &&
-          (cafe.name.toLowerCase().contains(query) ||
-              (menus[cafe.id] ?? const []).any(
-                (food) => food.name.toLowerCase().contains(query),
-              )),
-    );
+    final results = ref
+        .watch(cafeCatalogProvider)
+        .where(
+          (cafe) =>
+              (!_openOnly || cafe.open) &&
+              (!_favoritesOnly || cafe.favorite) &&
+              (cafe.name.toLowerCase().contains(query) ||
+                  cafe.location.toLowerCase().contains(query) ||
+                  (menus[cafe.id] ?? const []).any(
+                    (food) => food.name.toLowerCase().contains(query),
+                  )),
+        );
     return Scaffold(
       appBar: AppBar(
         title: const Text('Search & filter'),
         actions: const [CartButton()],
       ),
-      body: PageBody(
+      body: ScreenBody(
         children: [
           TextField(
             onChanged: (value) => setState(() => _query = value),
@@ -41,31 +50,40 @@ class _SearchScreenState extends State<SearchScreen> {
               prefixIcon: Icon(Icons.search_rounded),
             ),
           ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilterChip(
-              label: const Text('Open now'),
-              selected: _openOnly,
-              onSelected: (value) => setState(() => _openOnly = value),
-            ),
+          const SizedBox(height: Gap.s),
+          Wrap(
+            spacing: Gap.s,
+            children: [
+              FilterChip(
+                label: const Text('Open now'),
+                selected: _openOnly,
+                onSelected: (value) => setState(() => _openOnly = value),
+              ),
+              FilterChip(
+                label: const Text('Favorites'),
+                selected: _favoritesOnly,
+                onSelected: (value) => setState(() => _favoritesOnly = value),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Gap.m),
           Text(
             query.isEmpty ? 'Cafés on campus' : 'Search results',
             style: Theme.of(context).textTheme.headlineMedium,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: Gap.s),
           if (results.isEmpty)
             const Panel(child: Text('No cafés match your search.')),
           for (final cafe in results) ...[
             CafeCard(
               cafe,
-              query: cafe.name.toLowerCase().contains(query)
+              query:
+                  (cafe.name.toLowerCase().contains(query) ||
+                      cafe.location.toLowerCase().contains(query))
                   ? ''
                   : _query.trim(),
             ),
-            const SizedBox(height: 9),
+            const SizedBox(height: Gap.s),
           ],
         ],
       ),

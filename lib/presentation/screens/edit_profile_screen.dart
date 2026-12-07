@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../widgets/screen_body.dart';
+import '../../app/spacing.dart';
 import '../../data/demo_session.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/primary_button.dart';
@@ -39,7 +41,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     appBar: AppBar(title: const Text('Edit profile')),
     body: Form(
       key: _form,
-      child: PageBody(
+      child: ScreenBody(
         children: [
           const FieldLabel('Full name'),
           TextFormField(
@@ -48,7 +50,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             validator: (value) =>
                 value!.trim().isEmpty ? 'Enter your full name' : null,
           ),
-          const SizedBox(height: 13),
+          const SizedBox(height: Gap.m),
           const FieldLabel('University email'),
           TextFormField(
             controller: _email,
@@ -61,7 +63,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ? null
                 : 'Enter a university email ending in .edu.pk',
           ),
-          const SizedBox(height: 19),
+          const SizedBox(height: Gap.m),
           PrimaryButton(
             label: 'Save changes',
             onPressed: () {

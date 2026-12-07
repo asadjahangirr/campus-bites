@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import 'screen_body.dart';
+import '../../app/spacing.dart';
 import '../../app/router.dart';
 import '../../data/demo_session.dart';
 import 'common_widgets.dart';
@@ -47,23 +49,23 @@ class _AuthFormState extends State<AuthForm> {
         bottom: false,
         child: Form(
           key: _form,
-          child: PageBody(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
+          child: ScreenBody(
+            padding: const EdgeInsets.fromLTRB(Gap.m, Gap.m, Gap.m, Gap.l),
             children: [
               const Align(
                 alignment: Alignment.centerLeft,
                 child: BrandMark(size: 54),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: Gap.l),
               Text(
                 signUp ? 'Create your account' : 'Welcome to Campus Bites',
                 style: theme.headlineMedium,
               ),
-              const SizedBox(height: 7),
+              const SizedBox(height: Gap.s),
               Text(
                 signUp ? 'Use your university email to get started.' : 'Log in with your university email to order from campus cafés.',
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: Gap.l),
               if (signUp) ...[
                 const FieldLabel('Full name'),
                 TextFormField(
@@ -77,7 +79,7 @@ class _AuthFormState extends State<AuthForm> {
                   validator: (value) =>
                       value!.trim().isEmpty ? 'Enter your full name' : null,
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: Gap.m),
               ],
               const FieldLabel('University email'),
               TextFormField(
@@ -96,7 +98,7 @@ class _AuthFormState extends State<AuthForm> {
                     ? null
                     : 'Enter a university email ending in .edu.pk',
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: Gap.m),
               const FieldLabel('Password'),
               TextFormField(
                 controller: _password,
@@ -124,7 +126,7 @@ class _AuthFormState extends State<AuthForm> {
                     value!.length < 6 ? 'Enter at least 6 characters' : null,
               ),
               if (signUp) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: Gap.m),
                 const FieldLabel('Confirm password'),
                 TextFormField(
                   controller: _confirm,
@@ -138,7 +140,7 @@ class _AuthFormState extends State<AuthForm> {
                   validator: (value) =>
                       value == _password.text ? null : 'Passwords must match',
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: Gap.l),
               ] else
                 Align(
                   alignment: Alignment.centerRight,

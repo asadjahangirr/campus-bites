@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/screen_body.dart';
+import '../../app/spacing.dart';
 import '../../app/router.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/primary_button.dart';
@@ -10,37 +12,29 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const BrandMark(size: 80),
-                const SizedBox(height: 20),
-                Text(
-                  'Campus Bites',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineLarge,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Order ahead from your campus cafés.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                PrimaryButton(
-                  label: 'Get started',
-                  onPressed: () => context.pushNamed(AppRoute.login.name),
-                ),
-              ],
-            ),
-          ),
+    body: ScreenBody(
+      centered: true,
+      maxWidth: 420,
+      padding: const EdgeInsets.all(Gap.l),
+      children: [
+        const Center(child: BrandMark(size: 80)),
+        const SizedBox(height: Gap.l),
+        Text(
+          'Campus Bites',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.headlineLarge,
         ),
-      ),
+        const SizedBox(height: Gap.s),
+        const Text(
+          'Order ahead from your campus cafés.',
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: Gap.l),
+        PrimaryButton(
+          label: 'Get started',
+          onPressed: () => context.pushNamed(AppRoute.login.name),
+        ),
+      ],
     ),
   );
 }

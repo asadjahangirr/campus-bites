@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/spacing.dart';
+
 class SummaryLine extends StatelessWidget {
   const SummaryLine(this.label, this.value, {super.key, this.strong = false});
   final String label;
@@ -13,7 +15,7 @@ class SummaryLine extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(child: Text(label, style: style)),
-        const SizedBox(width: 12),
+        const SizedBox(width: Gap.s),
         Flexible(
           child: Text(value, textAlign: TextAlign.right, style: style),
         ),

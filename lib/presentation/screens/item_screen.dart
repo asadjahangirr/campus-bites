@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../widgets/screen_body.dart';
+import '../../app/spacing.dart';
 import '../../app/router.dart';
 import '../../data/sample_data.dart';
 import '../../data/demo_session.dart';
@@ -31,7 +33,7 @@ class _ItemScreenState extends State<ItemScreen> {
   Future<void> _add() async {
     final demo = SessionScope.of(context);
     final current = demo.cartCafe;
-    final replace = current != null && current != widget.cafe;
+    final replace = current != null && current.id != widget.cafe.id;
     if (replace) {
       final confirmed = await showDialog<bool>(
         context: context,
@@ -74,10 +76,10 @@ class _ItemScreenState extends State<ItemScreen> {
         title: const Text('Item details'),
         actions: const [CartButton()],
       ),
-      body: PageBody(
+      body: ScreenBody(
         children: [
           FoodPlaceholder(foodId: food.id, hero: true),
-          const SizedBox(height: 16),
+          const SizedBox(height: Gap.m),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -87,27 +89,31 @@ class _ItemScreenState extends State<ItemScreen> {
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
               ),
-              const SizedBox(width: 8),
-              Tag(money(price), background: clay, foreground: rust),
+              const SizedBox(width: Gap.s),
+              Tag(
+                money(price),
+                background: context.campusColors.clay,
+                foreground: context.campusColors.rust,
+              ),
             ],
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: Gap.s),
           Text(food.description),
-          const SizedBox(height: 20),
+          const SizedBox(height: Gap.l),
           const FieldLabel('Size'),
           Wrap(
-            spacing: 9,
+            spacing: Gap.s,
             children: [
               for (final size in ['Full', if (food.halfPrice != null) 'Half'])
                 ChoiceChip(
                   label: Text(size),
-                  selectedColor: clay,
+                  selectedColor: context.campusColors.clay,
                   selected: _size == size,
                   onSelected: (_) => setState(() => _size = size),
                 ),
             ],
           ),
-          const SizedBox(height: 15),
+          const SizedBox(height: Gap.m),
           const FieldLabel('Special note'),
           TextField(
             controller: _note,
@@ -115,7 +121,7 @@ class _ItemScreenState extends State<ItemScreen> {
             maxLines: 3,
             decoration: const InputDecoration(hintText: 'e.g. less spicy'),
           ),
-          const SizedBox(height: 15),
+          const SizedBox(height: Gap.m),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

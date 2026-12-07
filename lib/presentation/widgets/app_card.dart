@@ -20,13 +20,13 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    color: paper,
+    color: context.campusColors.paper,
     margin: EdgeInsets.zero,
     elevation: 0,
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
-      side: const BorderSide(color: lineColor),
+      side: BorderSide(color: context.campusColors.lineColor),
     ),
     child: ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),

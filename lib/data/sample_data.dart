@@ -1,12 +1,37 @@
 //collaboration with Asad
 class Cafe {
-  const Cafe(this.id, this.name, this.location, this.open, this.minutes);
+  const Cafe(
+    this.id,
+    this.name,
+    this.location,
+    this.open,
+    this.minutes, {
+    this.favorite = false,
+  });
 
   final String id;
   final String name;
   final String location;
   final bool open;
   final int minutes;
+  final bool favorite;
+
+  String get initials => id.length <= 2
+      ? id
+      : name
+            .split(RegExp(r'\s+'))
+            .take(2)
+            .map((word) => String.fromCharCode(word.runes.first).toUpperCase())
+            .join();
+
+  Cafe copyWith({String? name, String? location, bool? favorite}) => Cafe(
+    id,
+    name ?? this.name,
+    location ?? this.location,
+    open,
+    minutes,
+    favorite: favorite ?? this.favorite,
+  );
 }
 
 class Food {
@@ -77,7 +102,7 @@ class DemoOrder {
   final String dateLabel;
 }
 
-const cafes = [
+const sampleCafes = [
   Cafe('MH', 'Majeed Huts', 'Near the basketball ground', true, 15),
   Cafe('BH', 'Bio Huts', 'Near the IT department', true, 12),
   Cafe('LC', 'Library Café', 'Next to the main library', false, 0),
@@ -128,7 +153,7 @@ String money(int amount) => 'Rs $amount';
 final sampleOrders = <DemoOrder>[
   DemoOrder(
     6767,
-    cafes[0],
+    sampleCafes[0],
     209,
     'In 10 min',
     'Cash on pickup',
@@ -137,7 +162,7 @@ final sampleOrders = <DemoOrder>[
   ),
   DemoOrder(
     412,
-    cafes[1],
+    sampleCafes[1],
     177,
     '12:30 pm',
     'Cash on pickup',

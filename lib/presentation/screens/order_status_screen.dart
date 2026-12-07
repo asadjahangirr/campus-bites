@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/screen_body.dart';
+import '../../app/spacing.dart';
 import '../../data/sample_data.dart';
 import '../../data/demo_session.dart';
 import '../../app/theme.dart';
@@ -30,21 +32,21 @@ class OrderStatusScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: PageBody(
+      body: ScreenBody(
         children: [
           Panel(
-            color: sage,
+            color: context.campusColors.sage,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   order.cafe.name,
-                  style: const TextStyle(
-                    color: olive,
+                  style: TextStyle(
+                    color: context.campusColors.olive,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: Gap.s),
                 Text(
                   switch (current) {
                     OrderStage.preparing => 'Ready in 10 minutes',
@@ -52,12 +54,12 @@ class OrderStatusScreen extends StatelessWidget {
                     _ => current.label,
                   },
                   style: Theme.of(context).textTheme.headlineMedium
-                      ?.copyWith(color: olive),
+                      ?.copyWith(color: context.campusColors.olive),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Gap.m),
           if (current != OrderStage.cancelled)
             Panel(
               child: Column(
@@ -75,7 +77,7 @@ class OrderStatusScreen extends StatelessWidget {
             )
           else
             const Panel(child: Text('This order was cancelled.')),
-          const SizedBox(height: 10),
+          const SizedBox(height: Gap.s),
           if (current != OrderStage.cancelled)
             OutlinedButton.icon(
               onPressed: () => showDialog<void>(
@@ -127,8 +129,14 @@ class _TimelineStep extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 12,
-                  backgroundColor: done ? olive : (active ? rust : oat),
-                  foregroundColor: done || active ? cream : muted,
+                  backgroundColor: done
+                      ? context.campusColors.olive
+                      : (active
+                            ? context.campusColors.rust
+                            : context.campusColors.oat),
+                  foregroundColor: done || active
+                      ? context.campusColors.cream
+                      : context.campusColors.muted,
                   child: Icon(
                     done
                         ? Icons.check_rounded
@@ -138,12 +146,17 @@ class _TimelineStep extends StatelessWidget {
                 ),
                 if (stage != OrderStage.completed)
                   Expanded(
-                    child: Container(width: 2, color: done ? olive : lineColor),
+                    child: Container(
+                      width: 2,
+                      color: done
+                          ? context.campusColors.olive
+                          : context.campusColors.lineColor,
+                    ),
                   ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: Gap.s),
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(

@@ -1,22 +1,26 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../widgets/screen_body.dart';
+import '../../app/spacing.dart';
 import '../../app/router.dart';
 import '../../data/sample_data.dart';
 import '../../data/demo_session.dart';
+import '../../data/cafe_catalog.dart';
 import '../../app/theme.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/summary_line.dart';
 
-class CheckoutScreen extends StatefulWidget {
+class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
 
   @override
-  State<CheckoutScreen> createState() => _CheckoutScreenState();
+  ConsumerState<CheckoutScreen> createState() => _CheckoutScreenState();
 }
 
-class _CheckoutScreenState extends State<CheckoutScreen> {
+class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   static const _payments = ['Cash on pickup', 'Card', 'Online wallet'];
   int _payment = 0;
   TimeOfDay? _scheduled;
@@ -52,18 +56,37 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
       );
     }
+    if (ref.watch(cafeProvider(cafe.id))?.open != true) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Checkout')),
+        body: EmptyMessage(
+          icon: Icons.storefront_outlined,
+          title: 'Pickup unavailable',
+          message: 'Choose an open café to place an order.',
+          actions: [
+            PrimaryButton(
+              label: 'Back to cafés',
+              onPressed: () => goToTab(context, 0),
+            ),
+          ],
+        ),
+      );
+    }
     final pickup =
         _scheduled?.format(context) ?? 'In about ${cafe.minutes} min';
     return Scaffold(
       appBar: AppBar(title: const Text('Checkout')),
-      body: PageBody(
+      body: ScreenBody(
         children: [
           const FieldLabel('Pickup from'),
           Panel(
             child: Row(
               children: [
-                const Icon(Icons.storefront_outlined, color: olive),
-                const SizedBox(width: 11),
+                Icon(
+                  Icons.storefront_outlined,
+                  color: context.campusColors.olive,
+                ),
+                const SizedBox(width: Gap.s),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,10 +102,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: Gap.m),
           const FieldLabel('Pickup time'),
           Panel(
-            padding: const EdgeInsets.all(5),
+            padding: const EdgeInsets.all(Gap.s),
             child: Column(
               children: [
                 _Option(
@@ -101,10 +124,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: Gap.m),
           const FieldLabel('Payment'),
           Panel(
-            padding: const EdgeInsets.all(5),
+            padding: const EdgeInsets.all(Gap.s),
             child: Column(
               children: [
                 for (var index = 0; index < _payments.length; index++)
@@ -128,7 +151,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             SummaryLine('${demo.count} items', money(demo.total), strong: true),
-            const SizedBox(height: 8),
+            const SizedBox(height: Gap.s),
             SizedBox(
               width: double.infinity,
               child: PrimaryButton(
@@ -162,7 +185,7 @@ class _Option extends StatelessWidget {
     onTap: onTap,
     leading: Icon(
       selected ? Icons.radio_button_checked : Icons.radio_button_off,
-      color: selected ? rust : muted,
+      color: selected ? context.campusColors.rust : context.campusColors.muted,
     ),
     title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
     subtitle: subtitle == null ? null : Text(subtitle!),

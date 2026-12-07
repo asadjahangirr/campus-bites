@@ -1,71 +1,75 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
-import '../../data/sample_data.dart';
+import '../../app/spacing.dart';
+import '../../data/cafe_catalog.dart';
 import '../../data/demo_session.dart';
-import '../../app/theme.dart';
-import '../widgets/common_widgets.dart';
 import '../widgets/cafe_card.dart';
+import '../widgets/cafe_delete.dart';
+import '../widgets/common_widgets.dart';
+import '../widgets/screen_body.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  bool _showAll = false;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cafes = ref.watch(cafeCatalogProvider);
     final demo = SessionScope.of(context);
     final active = demo.active.firstOrNull;
-    final visible = _showAll ? cafes : cafes.take(2);
-    final theme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
         title: const Row(
           children: [
             BrandMark(),
-            SizedBox(width: 10),
+            SizedBox(width: Gap.s),
             Flexible(
               child: Text('Campus Bites', overflow: TextOverflow.ellipsis),
             ),
           ],
         ),
-        actions: const [CartButton(), SizedBox(width: 8)],
+        actions: const [CartButton()],
       ),
-      body: PageBody(
+      body: ScreenBody(
+        maxWidth: 960,
         children: [
-          Text('Hi, ${demo.name.split(' ').first}', style: theme.headlineLarge),
-          const SizedBox(height: 6),
+          Text(
+            'Hi, ${demo.name.split(' ').first}',
+            style: theme.textTheme.headlineLarge,
+          ),
+          const SizedBox(height: Gap.s),
           const Text('Find your next meal on campus.'),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: () => context.pushNamed(AppRoute.search.name),
-            icon: const Icon(Icons.search_rounded),
-            label: const Text('Search food or cafés'),
+          const SizedBox(height: Gap.m),
+          Wrap(
+            spacing: Gap.s,
+            runSpacing: Gap.s,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => context.pushNamed(AppRoute.search.name),
+                icon: const Icon(Icons.search_rounded),
+                label: const Text('Search food or cafés'),
+              ),
+              FilledButton.icon(
+                onPressed: () => context.pushNamed(AppRoute.addCafe.name),
+                icon: const Icon(Icons.add),
+                label: const Text('Add café'),
+              ),
+            ],
           ),
           if (active != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: Gap.m),
             Panel(
-              color: sage,
-              padding: const EdgeInsets.fromLTRB(12, 4, 7, 4),
               child: Row(
                 children: [
-                  const Icon(Icons.schedule_rounded, color: olive, size: 20),
-                  const SizedBox(width: 9),
+                  const Icon(Icons.schedule_rounded),
+                  const SizedBox(width: Gap.s),
                   Expanded(
-                    child: Text(
-                      'Order #${active.id} · ${active.stage.label}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: olive,
-                      ),
-                    ),
+                    child: Text('Order #${active.id} · ${active.stage.label}'),
                   ),
                   TextButton(
                     onPressed: () => context.pushNamed(
@@ -78,20 +82,58 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ],
-          const SizedBox(height: 22),
-          Text('Cafés on campus', style: theme.headlineMedium),
-          const SizedBox(height: 12),
-          for (final cafe in visible) ...[
-            CafeCard(cafe, featured: cafe.id == 'MH'),
-            const SizedBox(height: 10),
-          ],
-          if (cafes.length > 2)
-            Center(
-              child: TextButton.icon(
-                onPressed: () => setState(() => _showAll = !_showAll),
-                icon: Icon(_showAll ? Icons.expand_less : Icons.expand_more),
-                label: Text(_showAll ? 'Show fewer cafés' : 'View more cafés'),
-              ),
+          const SizedBox(height: Gap.l),
+          Text('Cafés on campus', style: theme.textTheme.headlineMedium),
+          const SizedBox(height: Gap.m),
+          if (cafes.isEmpty)
+            const Panel(child: Text('No cafés yet. Tap Add café to add one.'))
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth >= 864
+                    ? 3
+                    : constraints.maxWidth >= 544
+                    ? 2
+                    : 1;
+                final cardWidth =
+                    (constraints.maxWidth - Gap.m * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: Gap.m,
+                  runSpacing: Gap.m,
+                  children: [
+                    for (final cafe in cafes)
+                      SizedBox(
+                        key: ValueKey(cafe.id),
+                        width: cardWidth,
+                        child: Dismissible(
+                          key: ValueKey('delete-${cafe.id}'),
+                          direction: DismissDirection.endToStart,
+                          confirmDismiss: (_) =>
+                              confirmCafeDeletion(context, cafe),
+                          onDismissed: (_) => deleteCafe(
+                            ScaffoldMessenger.of(context),
+                            ref.read(cafeCatalogProvider.notifier),
+                            cafe,
+                          ),
+                          background: ColoredBox(
+                            color: theme.colorScheme.errorContainer,
+                            child: Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Padding(
+                                padding: const EdgeInsets.all(Gap.m),
+                                child: Icon(
+                                  Icons.delete_outline,
+                                  color: theme.colorScheme.onErrorContainer,
+                                ),
+                              ),
+                            ),
+                          ),
+                          child: CafeCard(cafe),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
         ],
       ),

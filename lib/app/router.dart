@@ -1,7 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/cafe_catalog.dart';
 import '../data/demo_session.dart';
+import '../presentation/screens/cafe_form_screen.dart';
 import '../data/sample_data.dart';
 import '../presentation/screens/cart_screen.dart';
 import '../presentation/screens/checkout_screen.dart';
@@ -26,6 +29,8 @@ enum AppRoute {
   home,
   search,
   menu,
+  addCafe,
+  editCafe,
   item,
   cart,
   checkout,
@@ -71,31 +76,38 @@ GoRouter createRouter(DemoSession session) => GoRouter(
       builder: (_, _) => const SearchScreen(),
     ),
     GoRoute(
+      path: '/cafes/new',
+      name: AppRoute.addCafe.name,
+      builder: (_, _) => const CafeFormScreen(),
+    ),
+    GoRoute(
+      path: '/cafes/:cafeId/edit',
+      name: AppRoute.editCafe.name,
+      builder: (_, state) =>
+          _cafeScreen(state, (cafe) => CafeFormScreen(cafe: cafe)),
+    ),
+    GoRoute(
       path: '/cafes/:cafeId',
       name: AppRoute.menu.name,
-      builder: (_, state) {
-        final cafe = _cafe(state);
-        return cafe == null
-            ? const UnavailableScreen()
-            : MenuScreen(
-                cafe,
-                initialQuery: state.uri.queryParameters['q'] ?? '',
-              );
-      },
+      builder: (_, state) => _cafeScreen(
+        state,
+        (cafe) => MenuScreen(
+          cafe,
+          initialQuery: state.uri.queryParameters['q'] ?? '',
+        ),
+      ),
     ),
     GoRoute(
       path: '/cafes/:cafeId/items/:itemId',
       name: AppRoute.item.name,
-      builder: (_, state) {
-        final cafe = _cafe(state);
-        if (cafe == null) return const UnavailableScreen();
+      builder: (_, state) => _cafeScreen(state, (cafe) {
         final food = menus[cafe.id]
             ?.where((item) => item.id == state.pathParameters['itemId'])
             .firstOrNull;
         return food == null
             ? const UnavailableScreen()
             : ItemScreen(cafe, food);
-      },
+      }),
     ),
     GoRoute(
       path: '/cart',
@@ -145,9 +157,15 @@ GoRouter createRouter(DemoSession session) => GoRouter(
   ],
 );
 
-Cafe? _cafe(GoRouterState state) => cafes
-    .where((cafe) => cafe.id == state.pathParameters['cafeId'])
-    .firstOrNull;
+Widget _cafeScreen(GoRouterState state, Widget Function(Cafe) build) =>
+    Consumer(
+      builder: (context, ref, _) {
+        final cafe = ref.watch(cafeProvider(state.pathParameters['cafeId']!));
+        return cafe == null
+            ? const UnavailableScreen(missingCafe: true)
+            : build(cafe);
+      },
+    );
 
 DemoOrder? _order(DemoSession session, GoRouterState state) {
   final id = int.tryParse(state.pathParameters['orderId'] ?? '');

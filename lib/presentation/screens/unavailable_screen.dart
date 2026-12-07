@@ -5,14 +5,18 @@ import '../widgets/common_widgets.dart';
 import '../widgets/primary_button.dart';
 
 class UnavailableScreen extends StatelessWidget {
-  const UnavailableScreen({super.key});
+  const UnavailableScreen({super.key, this.missingCafe = false});
+
+  final bool missingCafe;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Page unavailable')),
+    appBar: AppBar(
+      title: Text(missingCafe ? 'Café unavailable' : 'Page unavailable'),
+    ),
     body: EmptyMessage(
       icon: Icons.search_off_outlined,
-      title: 'Page unavailable',
+      title: missingCafe ? 'Café not found' : 'Page unavailable',
       message: 'This café, item, or order is unavailable in the demo.',
       actions: [
         PrimaryButton(

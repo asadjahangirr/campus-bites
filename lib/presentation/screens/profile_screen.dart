@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../widgets/screen_body.dart';
+import '../../app/spacing.dart';
 import '../../app/router.dart';
 import '../../data/demo_session.dart';
 import '../../app/theme.dart';
@@ -14,19 +16,19 @@ class ProfileScreen extends StatelessWidget {
     final demo = SessionScope.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
-      body: PageBody(
+      body: ScreenBody(
         children: [
           Panel(
-            color: sage,
+            color: context.campusColors.sage,
             child: Row(
               children: [
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 28,
-                  backgroundColor: olive,
-                  foregroundColor: cream,
-                  child: Icon(Icons.person_outline_rounded, size: 31),
+                  backgroundColor: context.campusColors.olive,
+                  foregroundColor: context.campusColors.cream,
+                  child: const Icon(Icons.person_outline_rounded, size: 31),
                 ),
-                const SizedBox(width: 13),
+                const SizedBox(width: Gap.m),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,10 +44,10 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: Gap.l),
           const FieldLabel('Account settings'),
           Panel(
-            padding: const EdgeInsets.all(2),
+            padding: const EdgeInsets.all(Gap.s),
             child: Column(
               children: [
                 SwitchListTile(
@@ -55,21 +57,21 @@ class ProfileScreen extends StatelessWidget {
                   value: demo.notifications,
                   onChanged: demo.setNotifications,
                 ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
+                const Divider(height: 1, indent: Gap.m, endIndent: Gap.m),
                 ListTile(
                   leading: const Icon(Icons.receipt_long_outlined),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   title: const Text('My orders'),
                   onTap: () => goToTab(context, 1),
                 ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
+                const Divider(height: 1, indent: Gap.m, endIndent: Gap.m),
                 ListTile(
                   leading: const Icon(Icons.edit_outlined),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   title: const Text('Edit profile'),
                   onTap: () => context.pushNamed(AppRoute.editProfile.name),
                 ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
+                const Divider(height: 1, indent: Gap.m, endIndent: Gap.m),
                 ListTile(
                   leading: const Icon(Icons.help_outline_rounded),
                   trailing: const Icon(Icons.chevron_right_rounded),
@@ -88,7 +90,7 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: Gap.l),
           OutlinedButton.icon(
             onPressed: () => context.goNamed(AppRoute.welcome.name),
             icon: const Icon(Icons.logout_rounded),
